@@ -341,6 +341,14 @@ fi
 width=${COLUMNS:-120}
 [[ $width =~ ^[0-9]{1,4}$ ]] || width=120
 (( width < 20 )) && width=20
+format_tokens() {
+    if (( $1 >= 1000000 )); then printf -v formatted '%.1fM' "$(( $1 ))e-6"
+    elif (( $1 >= 1000 )); then printf -v formatted '%.0fk' "$(( $1 ))e-3"
+    else formatted=$1; fi
+}
+if [[ -n $context_limit ]] && (( context_limit > 0 )); then
+    format_tokens "$context_limit"; model="$model [${formatted/.0M/M}]"
+fi
 if [[ -n $name && -n $ref ]]; then identity="$name [$ref]"; else identity="session ${sid:-unknown}"; fi
 first="$accent$identity$reset"
 if (( ${#identity} + ${#model} + ${#effort} + 8 < width )); then
@@ -357,15 +365,9 @@ pr_text=${pr_number:+PR #$pr_number}
 cost_text=
 [[ -n $cost ]] && printf -v cost_text '$%.2f' "$cost"
 
-format_tokens() {
-    if (( $1 >= 1000000 )); then printf -v formatted '%.1fM' "$(( $1 ))e-6"
-    elif (( $1 >= 1000 )); then printf -v formatted '%.0fk' "$(( $1 ))e-3"
-    else formatted=$1; fi
-}
 context_label=${percent:+$percent%}
-if [[ -n $percent && -n $used_tokens && -n $context_limit ]] && (( context_limit > 0 )); then
-    format_tokens "$used_tokens"; used_text=$formatted
-    format_tokens "$context_limit"; context_label="$used_text/$formatted ($percent%)"
+if [[ -n $percent && -n $used_tokens ]]; then
+    format_tokens "$used_tokens"; context_label="$formatted ($percent%)"
 fi
 
 # Track bar width in terminal cells: UTF-8 block characters are three bytes,

@@ -67,27 +67,32 @@ class RenderTests(StatusTest):
             total_input_tokens=9000000, total_output_tokens=100000,
             current_usage=dict(input_tokens=2, output_tokens=117,
                                cache_creation_input_tokens=573787, cache_read_input_tokens=10670))
-        self.assertIn('[██████░░░░] 584k/1.0M (58%)', self.run_status())
+        output = self.run_status()
+        self.assertIn('Opus 4.6 [1M]', output)
+        self.assertIn('[██████░░░░] 584k (58%)', output)
         self.data['context_window'].update(used_percentage=46,
             current_usage=dict(input_tokens=6000, cache_read_input_tokens=450000))
         output = self.run_status()
-        self.assertIn('456k/1.0M (46%)', output)
+        self.assertIn('456k (46%)', output)
         self.assertNotIn('584k', output)
 
     def test_context_capacity_and_percentage_fallback(self):
-        for limit, used, expected in [(200000, 46000, '46k/200k (23%)'),
-                                      (1000000, 0, '0/1.0M (0%)'),
-                                      (1000, 300, '300/1k (30%)')]:
+        for limit, used, model, context in [(200000, 46000, 'Opus 4.6 [200k]', '46k (23%)'),
+                                            (1000000, 0, 'Opus 4.6 [1M]', '0 (0%)'),
+                                            (1500000, 300000, 'Opus 4.6 [1.5M]', '300k (20%)'),
+                                            (1000, 300, 'Opus 4.6 [1k]', '300 (30%)')]:
             self.data['context_window'] = dict(context_window_size=limit,
                                                current_usage=dict(input_tokens=used))
-            self.assertIn(expected, self.run_status())
+            output = self.run_status()
+            self.assertIn(model, output)
+            self.assertIn(context, output)
 
     def test_missing_current_usage_does_not_show_cumulative_tokens(self):
         self.data['context_window'] = dict(context_window_size=1000000, used_percentage=58,
                                            total_input_tokens=9000000, current_usage=None)
         output = self.run_status()
-        self.assertIn('58%', output)
-        self.assertNotIn('/1.0M', output)
+        self.assertIn('Opus 4.6 [1M]', output)
+        self.assertIn('] 58%', output)
         self.assertNotIn('9.0M', output)
 
     def test_invalid_context_counts_degrade_to_percentage(self):
@@ -107,7 +112,7 @@ class RenderTests(StatusTest):
             self.assertIn('46%', output)
             self.assertIn('$42.12', output)
             if width >= 30:
-                self.assertIn('456k/1.0M (46%)', output)
+                self.assertIn('456k (46%)', output)
 
     def test_missing_pr_does_not_trigger_a_network_lookup(self):
         self.init_git()
