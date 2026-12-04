@@ -3,8 +3,8 @@
 A Claude Code status line that stays cheap when you run many sessions at once. It's one Bash script. A warm refresh starts `jq`, plus `ps` on macOS and `date` on Bash older than 5.0, like the one macOS ships. It starts no Node process, reads no transcripts, makes no network requests, and runs no daemon.
 
 ```text
-yellowtail-f5 [8d651c] · Opus 5.5 · high
-⎇ fix-login · PR #42 · +12 −3 · $4.12 · [████░░░░░░] 84k/200k (42%)
+yellowtail-f5 [8d651c] · Opus 5.5 [1M] · high
+⎇ fix-login · PR #42 · +12 −3 · $4.12 · [███████░░░] 264k (66%)
 ~/code/my-app · 3f2a9c1e-7b4d-4e2a-9c1f-5d8e6b0a4c21
 ```
 
@@ -12,11 +12,11 @@ It replaces a [ccstatusline](https://github.com/sirmalloc/ccstatusline) setup th
 
 ## What it shows
 
-- **Line 1:** the session's `/list-agents` address, the name other sessions use to message it, then the model and effort level.
+- **Line 1:** the session's `/list-agents` address, the name other sessions use to message it, then the model with its context window size and the effort level.
 - **Line 2:** the Git branch, a clickable `PR #…` badge when Claude Code reports an open PR, staged plus unstaged line changes, session cost, and context usage.
 - **Line 3:** the current directory, with your home directory shortened to `~`, then the session ID, which `claude --resume` takes. The directory is a `file://` link, so terminals that support file links can open it.
 
-Context usage adds up the current input, cache creation, and cache read tokens. It leaves out output tokens and session totals. When Claude Code supplies a percentage, the script shows that one.
+Context usage adds up the current input, cache creation, and cache read tokens. It leaves out output tokens and session totals. When Claude Code supplies a percentage, the bar and the percentage use it. Since Claude Code 2.1.336 that percentage counts against the auto-compact window, not the full window, so it shows how close the session is to compacting: 264k tokens reads 66% when a 1M model compacts at about 400k. Without one, the script divides the tokens by the full window.
 
 On narrow terminals, the context bar shrinks first, then optional details drop out. The address and directory always stay; long paths may wrap. The session ID drops out when it doesn't fit after the directory.
 
